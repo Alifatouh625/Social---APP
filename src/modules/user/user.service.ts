@@ -8,6 +8,7 @@ import FollowRequest, {
     FollowRequestStatus
 } from "../../DB/model/followRequest.model.js";
 
+import notificationService from "../notification/notification.service.js";
 import { redisClient } from "../../common/services/redis.service.js";
 
 import type {
@@ -190,6 +191,13 @@ class UserService {
                 following: targetId
             });
 
+            await notificationService.createNotification({
+                recipient_id: targetId,
+                sender_id: userId,
+                type: "follow",
+                target_id: targetId
+            });
+
             return {
                 message: "User followed successfully"
             };
@@ -299,6 +307,14 @@ class UserService {
         request.status = FollowRequestStatus.ACCEPTED;
 
         await request.save();
+
+        // Create notification after accepting follow request
+        await notificationService.createNotification({
+            recipient_id: request.recipient.toString(),
+            sender_id: request.requester.toString(),
+            type: "follow",
+            target_id: request.recipient.toString()
+        });
 
         return {
             message: "Follow request accepted successfully"

@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 
 import Comment from "../../DB/model/comment.model.js";
 import Post from "../../DB/model/post.model.js";
+import notificationService from "../notification/notification.service.js";
 
 import type {
     CreateCommentDTO,
@@ -32,6 +33,16 @@ class CommentService {
             post: postId,
             content: data.content
         });
+
+        // Create notification for post owner
+        if (post.user.toString() !== userId) {
+            await notificationService.createNotification({
+                recipient_id: post.user.toString(),
+                sender_id: userId,
+                type: "comment",
+                target_id: postId
+            });
+        }
 
         return {
             message: "Comment created successfully",
