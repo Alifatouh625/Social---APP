@@ -6,12 +6,13 @@ import { notificationIdSchema } from "./notification.validation.js";
 class NotificationController {
     async getNotifications(req: Request, res: Response) {
         try {
-            const notifications =
+            const { notifications, unseenCount } =
                 await notificationService.getNotifications(req.userId!);
 
             return res.status(200).json({
                 status: "success",
                 count: notifications.length,
+                unseenCount,
                 data: notifications
             });
         } catch (error: any) {
@@ -22,7 +23,24 @@ class NotificationController {
         }
     }
 
-    async markAsRead(req: Request, res: Response) {
+    async getUnseenCount(req: Request, res: Response) {
+        try {
+            const unseenCount =
+                await notificationService.getUnseenCount(req.userId!);
+
+            return res.status(200).json({
+                status: "success",
+                unseenCount
+            });
+        } catch (error: any) {
+            return res.status(500).json({
+                status: "error",
+                message: error.message
+            });
+        }
+    }
+
+    async markAsSeen(req: Request, res: Response) {
         try {
             const validation = notificationIdSchema.safeParse(req.params);
 
@@ -33,14 +51,14 @@ class NotificationController {
                 });
             }
 
-            const notification = await notificationService.markAsRead(
+            const notification = await notificationService.markAsSeen(
                 req.userId!,
                 validation.data.notificationId
             );
 
             return res.status(200).json({
                 status: "success",
-                message: "Notification marked as read",
+                message: "Notification marked as seen",
                 data: notification
             });
         } catch (error: any) {
@@ -51,13 +69,13 @@ class NotificationController {
         }
     }
 
-    async markAllAsRead(req: Request, res: Response) {
+    async markAllAsSeen(req: Request, res: Response) {
         try {
-            const result = await notificationService.markAllAsRead(req.userId!);
+            const result = await notificationService.markAllAsSeen(req.userId!);
 
             return res.status(200).json({
                 status: "success",
-                message: "All notifications marked as read",
+                message: "All notifications marked as seen",
                 modifiedCount: result.modifiedCount
             });
         } catch (error: any) {

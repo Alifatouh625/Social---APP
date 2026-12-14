@@ -8,13 +8,13 @@ const router = Router();
 
 router.use(authMiddleware);
 
-// Create comment on a post
+// Create comment on a post (send parent_id in body to create a reply)
 router.post(
     "/posts/:postId/comments",
     commentController.createComment
 );
 
-// Get all comments of a post
+// Get main comments of a post with their nested replies
 router.get(
     "/posts/:postId/comments",
     commentController.getPostComments
@@ -26,13 +26,19 @@ router.get(
     commentController.getSingleComment
 );
 
+// Get direct replies of a comment
+router.get(
+    "/comments/:commentId/replies",
+    commentController.getCommentReplies
+);
+
 // Update comment
 router.patch(
     "/comments/:commentId",
     commentController.updateComment
 );
 
-// Delete comment
+// Delete comment and its replies
 router.delete(
     "/comments/:commentId",
     commentController.deleteComment

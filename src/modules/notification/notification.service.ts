@@ -8,7 +8,8 @@ class NotificationService {
         const ids = [
             data.recipient_id,
             data.sender_id,
-            data.target_id
+            data.target_id,
+            ...(data.comment_id ? [data.comment_id] : [])
         ];
 
         if (ids.some((id) => !mongoose.Types.ObjectId.isValid(id))) {
@@ -23,12 +24,25 @@ class NotificationService {
     }
 
     async getNotifications(userId: string) {
-        return await Notification.find({ recipient_id: userId })
-            .populate("sender_id", "firstName lastName username profilePicture")
-            .sort({ created_at: -1 });
+        const [notifications, unseenCount] = await Promise.all([
+            Notification.find({ recipient_id: userId })
+                .populate("sender_id", "firstName lastName username profilePicture")
+                .sort({ created_at: -1 }),
+            this.getUnseenCount(userId)
+        ]);
+
+        return { notifications, unseenCount };
     }
 
-    async markAsRead(userId: string, notificationId: string) {
+    // $ne: true also counts old notifications saved before is_seen existed
+    async getUnseenCount(userId: string) {
+        return await Notification.countDocuments({
+            recipient_id: userId,
+            is_seen: { $ne: true }
+        });
+    }
+
+    async markAsSeen(userId: string, notificationId: string) {
         if (!mongoose.Types.ObjectId.isValid(notificationId)) {
             throw new Error("Invalid notification ID");
         }
@@ -38,7 +52,7 @@ class NotificationService {
                 notification_id: notificationId,
                 recipient_id: userId
             },
-            { is_read: true },
+            { is_seen: true },
             { new: true }
         );
 
@@ -49,10 +63,10 @@ class NotificationService {
         return notification;
     }
 
-    async markAllAsRead(userId: string) {
+    async markAllAsSeen(userId: string) {
         return await Notification.updateMany(
-            { recipient_id: userId, is_read: false },
-            { is_read: true }
+            { recipient_id: userId, is_seen: { $ne: true } },
+            { is_seen: true }
         );
     }
 
@@ -71,6 +85,21 @@ class NotificationService {
         }
 
         return notification;
+    }
+
+    // Auto-delete when the original comments/replies are deleted
+    async deleteByComments(commentIds: mongoose.Types.ObjectId[]) {
+        return await Notification.deleteMany({
+            comment_id: { $in: commentIds }
+        });
+    }
+
+    // Auto-delete comment/reply notifications when the whole post is deleted
+    async deleteCommentNotificationsByPost(postId: string) {
+        return await Notification.deleteMany({
+            target_id: postId,
+            type: { $in: ["comment", "reply"] }
+        });
     }
 }
 

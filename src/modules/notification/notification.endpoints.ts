@@ -8,8 +8,9 @@ const router = Router();
 router.use(authMiddleware);
 
 router.get("/", notificationController.getNotifications);
-router.patch("/read-all", notificationController.markAllAsRead);
-router.patch("/:notificationId/read", notificationController.markAsRead);
+router.get("/unseen-count", notificationController.getUnseenCount);
+router.patch("/seen-all", notificationController.markAllAsSeen);
+router.patch("/:notificationId/seen", notificationController.markAsSeen);
 router.delete("/:notificationId", notificationController.deleteNotification);
 
 export default router;

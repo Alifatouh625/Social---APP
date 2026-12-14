@@ -5,6 +5,7 @@ export interface IComment extends Document {
     user: mongoose.Types.ObjectId;
     post: mongoose.Types.ObjectId;
     content: string;
+    parent_id: mongoose.Types.ObjectId | null;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -27,6 +28,12 @@ const commentSchema = new Schema<IComment>(
             trim: true,
             minlength: 1,
             maxlength: 1000
+        },
+        // null = main comment, otherwise = reply to another comment
+        parent_id: {
+            type: Schema.Types.ObjectId,
+            ref: "Comment",
+            default: null
         }
     },
     {
@@ -35,7 +42,8 @@ const commentSchema = new Schema<IComment>(
     }
 );
 
-commentSchema.index({ post: 1, createdAt: -1 });
+commentSchema.index({ post: 1, parent_id: 1, createdAt: -1 });
+commentSchema.index({ parent_id: 1, createdAt: 1 });
 
 const Comment = mongoose.model<IComment>(
     "Comment",

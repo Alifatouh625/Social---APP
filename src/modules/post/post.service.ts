@@ -168,7 +168,8 @@ class PostService {
 
         await Promise.all([
             Comment.deleteMany({ post: postId }),
-            Like.deleteMany({ post: postId })
+            Like.deleteMany({ post: postId }),
+            notificationService.deleteCommentNotificationsByPost(postId)
         ]);
 
         return {

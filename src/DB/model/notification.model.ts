@@ -1,7 +1,7 @@
 
 import mongoose, { Schema, Document } from "mongoose";
 
-export type NotificationType = "follow" | "comment" | "like";
+export type NotificationType = "follow" | "comment" | "reply" | "like";
 
 export interface INotification extends Document {
     notification_id: mongoose.Types.ObjectId;
@@ -9,7 +9,8 @@ export interface INotification extends Document {
     sender_id: mongoose.Types.ObjectId;
     type: NotificationType;
     target_id: mongoose.Types.ObjectId;
-    is_read: boolean;
+    comment_id: mongoose.Types.ObjectId | null;
+    is_seen: boolean;
     created_at: Date;
 }
 
@@ -32,14 +33,20 @@ const notificationSchema = new Schema<INotification>(
         },
         type: {
             type: String,
-            enum: ["follow", "comment", "like"],
+            enum: ["follow", "comment", "reply", "like"],
             required: true
         },
         target_id: {
             type: Schema.Types.ObjectId,
             required: true
         },
-        is_read: {
+        // The comment/reply that triggered the notification
+        comment_id: {
+            type: Schema.Types.ObjectId,
+            ref: "Comment",
+            default: null
+        },
+        is_seen: {
             type: Boolean,
             default: false
         },
@@ -54,7 +61,8 @@ const notificationSchema = new Schema<INotification>(
 );
 
 notificationSchema.index({ recipient_id: 1, created_at: -1 });
-notificationSchema.index({ recipient_id: 1, is_read: 1 });
+notificationSchema.index({ recipient_id: 1, is_seen: 1 });
+notificationSchema.index({ comment_id: 1 });
 
 const Notification = mongoose.model<INotification>(
     "Notification",

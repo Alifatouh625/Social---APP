@@ -46,7 +46,7 @@ class CommentController {
             const message = (error as Error).message;
 
             return res.status(
-                message === "Post not found" ? 404 : 400
+                message.includes("not found") ? 404 : 400
             ).json({
                 success: false,
                 message
@@ -111,6 +111,37 @@ class CommentController {
                 message === "Comment not found" ? 404 : 400;
 
             return res.status(status).json({
+                success: false,
+                message
+            });
+        }
+    }
+
+    // GET REPLIES OF A COMMENT
+    async getCommentReplies(req: Request, res: Response) {
+        try {
+            const commentId = req.params.commentId;
+
+            if (typeof commentId !== "string") {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid comment ID"
+                });
+            }
+
+            const result = await commentService.getCommentReplies(commentId);
+
+            return res.status(200).json({
+                success: true,
+                ...result
+            });
+
+        } catch (error) {
+            const message = (error as Error).message;
+
+            return res.status(
+                message === "Comment not found" ? 404 : 400
+            ).json({
                 success: false,
                 message
             });
