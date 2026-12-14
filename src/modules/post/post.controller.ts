@@ -80,7 +80,10 @@ class PostController {
                 });
             }
 
-            const result = await postService.getSinglePost(postId);
+            const result = await postService.getSinglePost(
+                req.userId!,
+                postId
+            );
 
             return res.status(200).json({
                 success: true,

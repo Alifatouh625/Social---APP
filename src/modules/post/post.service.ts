@@ -90,7 +90,7 @@ class PostService {
     }
 
     // GET SINGLE POST
-    async getSinglePost(postId: string) {
+    async getSinglePost(userId: string, postId: string) {
         if (!mongoose.Types.ObjectId.isValid(postId)) {
             throw new Error("Invalid post ID");
         }
@@ -102,12 +102,16 @@ class PostService {
             throw new Error("Post not found");
         }
 
-        const likesCount = await Like.countDocuments({ post: postId });
+        const [likesCount, userLike] = await Promise.all([
+            Like.countDocuments({ post: postId }),
+            Like.exists({ user: userId, post: postId })
+        ]);
 
         return {
             post: {
                 ...post.toObject(),
-                likesCount
+                likesCount,
+                isLiked: Boolean(userLike)
             }
         };
     }

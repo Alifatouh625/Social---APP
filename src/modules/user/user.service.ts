@@ -155,9 +155,35 @@ class UserService {
             .select("firstName lastName username profilePicture bio")
             .limit(20);
 
+        // Follow status of each result for the current user
+        const userIds = users.map((user) => user._id);
+
+        const [follows, pendingRequests] = await Promise.all([
+            Follow.find({
+                follower: userId,
+                following: { $in: userIds }
+            }).select("following"),
+            FollowRequest.find({
+                requester: userId,
+                recipient: { $in: userIds },
+                status: FollowRequestStatus.PENDING
+            }).select("recipient")
+        ]);
+
+        const followingIds = new Set(
+            follows.map((follow) => follow.following.toString())
+        );
+        const requestedIds = new Set(
+            pendingRequests.map((request) => request.recipient.toString())
+        );
+
         return {
             count: users.length,
-            users
+            users: users.map((user) => ({
+                ...user.toObject(),
+                isFollowing: followingIds.has(user._id.toString()),
+                isRequested: requestedIds.has(user._id.toString())
+            }))
         };
     }
 
