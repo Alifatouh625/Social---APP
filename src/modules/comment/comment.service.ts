@@ -207,7 +207,7 @@ class CommentService {
         };
     }
 
-    // DELETE COMMENT + ITS REPLIES + THEIR NOTIFICATIONS
+    // SOFT DELETE COMMENT + ITS REPLIES + THEIR NOTIFICATIONS
     async deleteComment(userId: string, commentId: string) {
         if (!mongoose.Types.ObjectId.isValid(commentId)) {
             throw new Error("Invalid comment ID");
@@ -230,27 +230,18 @@ class CommentService {
             );
         }
 
-        // Collect the comment and all replies under it, level by level
-        const idsToDelete = [comment._id as mongoose.Types.ObjectId];
-        let parentIds = idsToDelete;
+        // The comment model hook cascades to replies and notifications
+        const deleted = await Comment.findOneAndUpdate(
+            { _id: commentId },
+            { $set: { deleted_at: new Date() } }
+        );
 
-        while (parentIds.length > 0) {
-            const replies = await Comment.find({
-                parent_id: { $in: parentIds }
-            }).select("_id");
-
-            parentIds = replies.map(
-                (reply) => reply._id as mongoose.Types.ObjectId
-            );
-            idsToDelete.push(...parentIds);
+        if (!deleted) {
+            throw new Error("Comment not found");
         }
 
-        await Comment.deleteMany({ _id: { $in: idsToDelete } });
-        await notificationService.deleteByComments(idsToDelete);
-
         return {
-            message: "Comment deleted successfully",
-            deletedReplies: idsToDelete.length - 1
+            message: "Comment deleted successfully"
         };
     }
 }

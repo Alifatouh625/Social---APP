@@ -1,9 +1,13 @@
 
 import mongoose, { Schema, Document } from "mongoose";
+import {
+    softDeletePlugin,
+    type ISoftDelete
+} from "../plugins/softDelete.plugin.js";
 
 export type NotificationType = "follow" | "comment" | "reply" | "like";
 
-export interface INotification extends Document {
+export interface INotification extends Document, ISoftDelete {
     notification_id: mongoose.Types.ObjectId;
     recipient_id: mongoose.Types.ObjectId;
     sender_id: mongoose.Types.ObjectId;
@@ -63,6 +67,9 @@ const notificationSchema = new Schema<INotification>(
 notificationSchema.index({ recipient_id: 1, created_at: -1 });
 notificationSchema.index({ recipient_id: 1, is_seen: 1 });
 notificationSchema.index({ comment_id: 1 });
+notificationSchema.index({ target_id: 1 });
+
+notificationSchema.plugin(softDeletePlugin);
 
 const Notification = mongoose.model<INotification>(
     "Notification",

@@ -70,36 +70,25 @@ class NotificationService {
         );
     }
 
+    // SOFT DELETE
     async deleteNotification(userId: string, notificationId: string) {
         if (!mongoose.Types.ObjectId.isValid(notificationId)) {
             throw new Error("Invalid notification ID");
         }
 
-        const notification = await Notification.findOneAndDelete({
-            notification_id: notificationId,
-            recipient_id: userId
-        });
+        const notification = await Notification.findOneAndUpdate(
+            {
+                notification_id: notificationId,
+                recipient_id: userId
+            },
+            { $set: { deleted_at: new Date() } }
+        );
 
         if (!notification) {
             throw new Error("Notification not found");
         }
 
         return notification;
-    }
-
-    // Auto-delete when the original comments/replies are deleted
-    async deleteByComments(commentIds: mongoose.Types.ObjectId[]) {
-        return await Notification.deleteMany({
-            comment_id: { $in: commentIds }
-        });
-    }
-
-    // Auto-delete comment/reply notifications when the whole post is deleted
-    async deleteCommentNotificationsByPost(postId: string) {
-        return await Notification.deleteMany({
-            target_id: postId,
-            type: { $in: ["comment", "reply"] }
-        });
     }
 }
 

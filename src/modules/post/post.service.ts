@@ -2,7 +2,6 @@
 import mongoose from "mongoose";
 
 import Post from "../../DB/model/post.model.js";
-import Comment from "../../DB/model/comment.model.js";
 import Follow from "../../DB/model/follow.model.js";
 import Like from "../../DB/model/like.model.js";
 
@@ -145,16 +144,16 @@ class PostService {
         };
     }
 
-    // DELETE POST
+    // SOFT DELETE POST
     async deletePost(userId: string, postId: string) {
         if (!mongoose.Types.ObjectId.isValid(postId)) {
             throw new Error("Invalid post ID");
         }
 
-        const post = await Post.findOneAndDelete({
-            _id: postId,
-            user: userId
-        });
+        const post = await Post.findOneAndUpdate(
+            { _id: postId, user: userId },
+            { $set: { deleted_at: new Date() } }
+        );
 
         if (!post) {
             const exists = await Post.exists({ _id: postId });
@@ -166,11 +165,7 @@ class PostService {
             throw new Error("You are not the owner of this post");
         }
 
-        await Promise.all([
-            Comment.deleteMany({ post: postId }),
-            Like.deleteMany({ post: postId }),
-            notificationService.deleteCommentNotificationsByPost(postId)
-        ]);
+        // The post model hook hides its comments, replies and notifications
 
         return {
             message: "Post deleted successfully"
